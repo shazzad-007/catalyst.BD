@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catalyst.BD - Order & Invoice Generator</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root { --primary: #111827; --accent: #10b981; --bg: #f3f4f6; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg); margin: 0; padding: 15px; color: #1f2937; }
+        .container { max-width: 900px; margin: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        @media (max-width: 768px) { .container { grid-template-columns: 1fr; } }
+        .card { background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        h2 { margin-top: 0; font-size: 1.2rem; border-bottom: 2px solid #e5e7eb; padding-bottom: 10px; }
+        .form-group { margin-bottom: 12px; }
+        label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; }
+        input, select, textarea { width: 100%; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 6px; box-sizing: border-box; font-size: 0.9rem; }
+        .item-row { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 6px; margin-bottom: 8px; }
+        button { cursor: pointer; border: none; border-radius: 6px; padding: 10px 15px; font-weight: 600; font-size: 0.9rem; transition: 0.2s; }
+        .btn-add { background: #e5e7eb; color: #111827; width: 100%; margin-bottom: 12px; }
+        .btn-wa { background: #25D366; color: white; width: 100%; margin-top: 10px; }
+        .btn-dl { background: var(--primary); color: white; width: 100%; margin-top: 8px; }
+        .btn-del { background: #ef4444; color: white; padding: 8px 10px; }
+        
+        /* Invoice Preview Styling */
+        #invoice-box { background: #fff; padding: 25px; border: 1px solid #e5e7eb; border-radius: 8px; }
+        .inv-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #111827; padding-bottom: 10px; margin-bottom: 15px; }
+        .brand-name { font-size: 1.4rem; font-weight: 800; letter-spacing: 1px; color: #111827; }
+        .inv-meta { text-align: right; font-size: 0.8rem; color: #6b7280; }
+        .cust-info { font-size: 0.85rem; margin-bottom: 15px; line-height: 1.5; background: #f9fafb; padding: 10px; border-radius: 6px; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-bottom: 15px; }
+        th { background: #111827; color: #fff; text-align: left; padding: 8px; }
+        td { padding: 8px; border-bottom: 1px solid #e5e7eb; }
+        .totals { width: 100%; font-size: 0.9rem; }
+        .totals td { border: none; padding: 4px 8px; text-align: right; }
+        .grand-total { font-weight: 800; font-size: 1.05rem; border-top: 2px solid #111827 !important; color: #111827; }
+        .disclaimer { font-size: 0.75rem; color: #6b7280; margin-top: 15px; border-top: 1px dashed #d1d5db; padding-top: 8px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- Input Section -->
+    <div class="card">
+        <h2>Catalyst.BD - Order Entry</h2>
+        <div class="form-group">
+            <label>Customer Name *</label>
+            <input type="text" id="custName" placeholder="e.g. Tanvir Ahmed" oninput="updateInvoice()">
+        </div>
+        <div class="form-group">
+            <label>WhatsApp / Mobile Number * (Include 880 or 01...)</label>
+            <input type="text" id="custPhone" placeholder="e.g. 017XXXXXXXX" oninput="updateInvoice()">
+        </div>
+        <div class="form-group">
+            <label>Email Address (Optional)</label>
+            <input type="email" id="custEmail" placeholder="customer@email.com" oninput="updateInvoice()">
+        </div>
+        <div class="form-group">
+            <label>Delivery Address *</label>
+            <textarea id="custAddress" rows="2" placeholder="House, Road, Area, District" oninput="updateInvoice()"></textarea>
+        </div>
+
+        <label>Products / Items</label>
+        <div id="items-container">
+            <div class="item-row">
+                <input type="text" placeholder="Item Name (e.g. Salt Nic)" class="item-name" oninput="updateInvoice()">
+                <input type="number" placeholder="Price" class="item-price" value="700" oninput="updateInvoice()">
+                <input type="number" placeholder="Qty" class="item-qty" value="1" oninput="updateInvoice()">
+                <button class="btn-del" onclick="removeItem(this)">X</button>
+            </div>
+        </div>
+        <button class="btn-add" onclick="addItem()">+ Add Another Product</button>
+
+        <div class="form-group">
+            <label>Delivery Zone & Charge *</label>
+            <select id="deliveryCharge" onchange="updateInvoice()">
+                <option value="70">Inside Dhaka (70 BDT)</option>
+                <option value="100" selected>Sub-Dhaka / Keraniganj / Savar (100 BDT)</option>
+                <option value="130">Outside Dhaka (130 BDT)</option>
+                <option value="0">Free Delivery / Pickup (0 BDT)</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Advance Paid (BDT) - If Any</label>
+            <input type="number" id="advancePaid" value="0" oninput="updateInvoice()">
+        </div>
+    </div>
+
+    <!-- Live Invoice Preview & Actions -->
+    <div class="card">
+        <h2>Live Invoice Preview</h2>
+        <div id="invoice-box">
+            <div class="inv-header">
+                <div>
+                    <div class="brand-name">CATALYST.BD</div>
+                    <div style="font-size: 0.75rem; color: #4b5563;">Vape & Lifestyle Store</div>
+                </div>
+                <div class="inv-meta">
+                    <div><strong>INVOICE</strong></div>
+                    <div id="inv-id">#CAT-0000</div>
+                    <div id="inv-date">Date: </div>
+                </div>
+            </div>
+
+            <div class="cust-info">
+                <strong>Billed To:</strong> <span id="prev-name">Customer Name</span><br>
+                <strong>Phone:</strong> <span id="prev-phone">01XXXXXXXXX</span><br>
+                <span id="prev-email-row" style="display:none;"><strong>Email:</strong> <span id="prev-email"></span><br></span>
+                <strong>Address:</strong> <span id="prev-address">Delivery Address</span>
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Price</th>
+                        <th>Qty</th>
+                        <th style="text-align:right;">Total</th>
+                    </tr>
+                </thead>
+                <tbody id="prev-items"></tbody>
+            </table>
+
+            <table class="totals">
+                <tr>
+                    <td>Product Subtotal:</td>
+                    <td id="prev-subtotal">700 BDT</td>
+                </tr>
+                <tr>
+                    <td>Delivery Charge:</td>
+                    <td id="prev-delivery">100 BDT</td>
+                </tr>
+                <tr class="grand-total">
+                    <td>Grand Total:</td>
+                    <td id="prev-grand">800 BDT</td>
+                </tr>
+                <tr>
+                    <td>Advance Paid:</td>
+                    <td id="prev-advance">0 BDT</td>
+                </tr>
+                <tr style="color: #dc2626; font-weight: 700;">
+                    <td>Cash on Delivery (Due):</td>
+                    <td id="prev-due">800 BDT</td>
+                </tr>
+            </table>
+
+            <div class="disclaimer">
+                * Delivery charge is explicitly added to the product price.<br>
+                * Please check the product in front of the delivery rider. No complaints accepted after rider leaves.
+            </div>
+        </div>
+
+        <button class="btn-wa" onclick="sendWhatsApp()">Send Invoice via WhatsApp</button>
+        <button class="btn-dl" onclick="downloadImage()">Download Invoice Image (PNG)</button>
+    </div>
+</div>
+
+<script>
+    // Generate Random Order ID & Current Date
+    const orderId = 'CAT-' + Math.floor(1000 + Math.random() * 9000);
+    document.getElementById('inv-id').innerText = '#' + orderId;
+    document.getElementById('inv-date').innerText = 'Date: ' + new Date().toLocaleDateString('en-GB');
+
+    function addItem() {
+        const container = document.getElementById('items-container');
+        const row = document.createElement('div');
+        row.className = 'item-row';
+        row.innerHTML = `
+            <input type="text" placeholder="Item Name" class="item-name" oninput="updateInvoice()">
+            <input type="number" placeholder="Price" class="item-price" value="0" oninput="updateInvoice()">
+            <input type="number" placeholder="Qty" class="item-qty" value="1" oninput="updateInvoice()">
+            <button class="btn-del" onclick="removeItem(this)">X</button>
+        `;
+        container.appendChild(row);
+    }
+
+    function removeItem(btn) {
+        if (document.querySelectorAll('.item-row').length > 1) {
+            btn.parentElement.remove();
+            updateInvoice();
+        }
+    }
+
+    function updateInvoice() {
+        document.getElementById('prev-name').innerText = document.getElementById('custName').value || 'Customer Name';
+        document.getElementById('prev-phone').innerText = document.getElementById('custPhone').value || '01XXXXXXXXX';
+        document.getElementById('prev-address').innerText = document.getElementById('custAddress').value || 'Delivery Address';
+        
+        const email = document.getElementById('custEmail').value;
+        if (email) {
+            document.getElementById('prev-email-row').style.display = 'inline';
+            document.getElementById('prev-email').innerText = email;
+        } else {
+            document.getElementById('prev-email-row').style.display = 'none';
+        }
+
+        const names = document.querySelectorAll('.item-name');
+        const prices = document.querySelectorAll('.item-price');
+        const qtys = document.querySelectorAll('.item-qty');
+        
+        let tbody = '';
+        let subtotal = 0;
+
+        for (let i = 0; i < names.length; i++) {
+            const name = names[i].value || 'Vape Product';
+            const price = parseFloat(prices[i].value) || 0;
+            const qty = parseInt(qtys[i].value) || 1;
+            const total = price * qty;
+            subtotal += total;
+
+            tbody += `<tr>
+                <td>${name}</td>
+                <td>${price}</td>
+                <td>${qty}</td>
+                <td style="text-align:right;">${total} BDT</td>
+            </tr>`;
+        }
+
+        document.getElementById('prev-items').innerHTML = tbody;
+
+        const delivery = parseFloat(document.getElementById('deliveryCharge').value) || 0;
+        const advance = parseFloat(document.getElementById('advancePaid').value) || 0;
+        const grandTotal = subtotal + delivery;
+        const due = grandTotal - advance;
+
+        document.getElementById('prev-subtotal').innerText = subtotal + ' BDT';
+        document.getElementById('prev-delivery').innerText = delivery + ' BDT';
+        document.getElementById('prev-grand').innerText = grandTotal + ' BDT';
+        document.getElementById('prev-advance').innerText = advance + ' BDT';
+        document.getElementById('prev-due').innerText = due + ' BDT';
+    }
+
+    function sendWhatsApp() {
+        let phone = document.getElementById('custPhone').value.replace(/\D/g, '');
+        if (!phone) { alert('Please enter customer phone number!'); return; }
+        if (phone.startsWith('01')) { phone = '88' + phone; }
+
+        const name = document.getElementById('custName').value || 'Customer';
+        const address = document.getElementById('custAddress').value || 'N/A';
+        const subtotal = document.getElementById('prev-subtotal').innerText;
+        const delivery = document.getElementById('prev-delivery').innerText;
+        const grand = document.getElementById('prev-grand').innerText;
+        const due = document.getElementById('prev-due').innerText;
+
+        let itemLines = '';
+        const names = document.querySelectorAll('.item-name');
+        const prices = document.querySelectorAll('.item-price');
+        const qtys = document.querySelectorAll('.item-qty');
+        for (let i = 0; i < names.length; i++) {
+            itemLines += `▪ ${names[i].value || 'Product'} (${qtys[i].value}x) - ${prices[i].value * qtys[i].value} BDT\n`;
+        }
+
+        const msg = `*CATALYST.BD - ORDER CONFIRMED* ✅\n` +
+                    `Order ID: #${orderId}\n` +
+                    `--------------------------\n` +
+                    `*Customer:* ${name}\n` +
+                    `*Address:* ${address}\n\n` +
+                    `*Order Details:*\n${itemLines}\n` +
+                    `Product Price: ${subtotal}\n` +
+                    `Delivery Charge: ${delivery}\n` +
+                    `*Total Bill: ${grand}*\n` +
+                    `*Payable on Delivery (COD): ${due}*\n` +
+                    `--------------------------\n` +
+                    `_Note: Delivery charge is included in the total bill. Please check the parcel in front of the rider._`;
+
+        const url = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
+        window.open(url, '_blank');
+    }
+
+    function downloadImage() {
+        const invoiceElement = document.getElementById('invoice-box');
+        html2canvas(invoiceElement, { scale: 2 }).then(canvas => {
+            const link = document.createElement('a');
+            link.download = `${orderId}-CatalystBD.png`;
+            link.href = canvas.toDataURL();
+            link.click();
+        });
+    }
+
+    updateInvoice();
+</script>
+
+</body>
+</html>
