@@ -8,15 +8,15 @@
     <style>
         :root { --primary: #111827; --accent: #10b981; --bg: #f3f4f6; }
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg); margin: 0; padding: 15px; color: #1f2937; }
-        .container { max-width: 950px; margin: auto; display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 20px; }
+        .container { max-width: 960px; margin: auto; display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 20px; }
         @media (max-width: 768px) { .container { grid-template-columns: 1fr; } }
         .card { background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
         h2 { margin-top: 0; font-size: 1.2rem; border-bottom: 2px solid #e5e7eb; padding-bottom: 10px; }
         .form-group { margin-bottom: 12px; }
         label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; }
-        input, select, textarea { width: 100%; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 6px; box-sizing: border-box; font-size: 0.85rem; }
+        input, select, textarea { width: 100%; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 6px; box-sizing: border-box; font-size: 0.9rem; }
         .item-row { display: grid; grid-template-columns: 2.2fr 0.9fr 0.7fr auto; gap: 6px; margin-bottom: 8px; align-items: start; }
-        .custom-name { margin-top: 5px; display: none; }
+        .custom-name { margin-top: 4px; display: none; }
         button { cursor: pointer; border: none; border-radius: 6px; padding: 10px 15px; font-weight: 600; font-size: 0.9rem; transition: 0.2s; }
         .btn-add { background: #e5e7eb; color: #111827; width: 100%; margin-bottom: 12px; }
         .btn-add:hover { background: #d1d5db; }
@@ -62,7 +62,7 @@
             <textarea id="custAddress" rows="2" placeholder="House, Road, Area, District" oninput="updateInvoice()"></textarea>
         </div>
 
-        <label>Products / Items</label>
+        <label>Products / Items (Select from list or choose Custom)</label>
         <div id="items-container"></div>
         <button class="btn-add" onclick="addItem()">+ Add Another Product</button>
 
@@ -151,15 +151,13 @@
 </div>
 
 <script>
-    // Catalyst BD Product List (You can update prices anytime here)
+    // Catalyst BD Product Catalog (Edit prices here anytime)
     const CATALOG_PRODUCTS = [
         { name: "Flyto Switch - Watermelon Lychee", price: 700 },
         { name: "Flyto Switch - Kiwi Ice", price: 700 },
         { name: "Flyto Switch - Mango Orange", price: 700 },
         { name: "Flyto Switch - Strawberry Oreo", price: 700 },
         { name: "Flyto Switch - Triple Mango", price: 700 },
-        { name: "Flyto Switch - Ice Menthol", price: 700 },
-        { name: "Flyto Switch Pro - Device Kit (Transparent)", price: 1100 },
         { name: "Flyto Switch Pro - Hawaii Mango", price: 850 },
         { name: "Flyto Switch Pro - Strawberry Kiwi", price: 850 },
         { name: "Flyto Switch Pro - Lychee Ice", price: 850 },
@@ -167,8 +165,8 @@
         { name: "Flyto Switch Pro - Triple Melon", price: 850 },
         { name: "Flyto 10ml Salt Nic (35mg)", price: 450 },
         { name: "D-Breath Switch (6000 Puffs) - Sakura Grape", price: 950 },
-        { name: "D-Breath Switch Pro (12000 Puffs)", price: 1150 },
-        { name: "D-Breath XPro (15000 Puffs) - Watermelon Lychee", price: 1250 }
+        { name: "D-Breath Switch Pro (12000 Puffs)", price: 1100 },
+        { name: "D-Breath XPro (15000 Puffs) - Watermelon Lychee", price: 1200 }
     ];
 
     // Generate Random Order ID & Current Date
@@ -176,32 +174,37 @@
     document.getElementById('inv-id').innerText = '#' + orderId;
     document.getElementById('inv-date').innerText = 'Date: ' + new Date().toLocaleDateString('en-GB');
 
-    function buildOptionsHTML() {
-        let html = `<option value="">-- Select Product --</option>`;
+    function buildProductOptions() {
+        let options = `<option value="">-- Select Product --</option>`;
         CATALOG_PRODUCTS.forEach(p => {
-            html += `<option value="${p.name}" data-price="${p.price}">${p.name} (${p.price} BDT)</option>`;
+            options += `<option value="${p.name}" data-price="${p.price}">${p.name} (${p.price} BDT)</option>`;
         });
-        html += `<option value="CUSTOM">Other / Custom Product...</option>`;
-        return html;
+        options += `<option value="CUSTOM">+ Custom / Other Product</option>`;
+        return options;
     }
 
-    function addItem() {
+    function addItem(defaultIndex = -1) {
         const container = document.getElementById('items-container');
         const row = document.createElement('div');
         row.className = 'item-row';
         row.innerHTML = `
             <div>
                 <select class="item-select" onchange="onProductSelect(this)">
-                    ${buildOptionsHTML()}
+                    ${buildProductOptions()}
                 </select>
-                <input type="text" placeholder="Enter custom item name" class="custom-name" oninput="updateInvoice()">
+                <input type="text" placeholder="Type custom product name" class="custom-name" oninput="updateInvoice()">
             </div>
             <input type="number" placeholder="Price" class="item-price" value="0" oninput="updateInvoice()">
             <input type="number" placeholder="Qty" class="item-qty" value="1" oninput="updateInvoice()">
             <button class="btn-del" onclick="removeItem(this)">X</button>
         `;
         container.appendChild(row);
-        updateInvoice();
+
+        if (defaultIndex >= 0 && CATALOG_PRODUCTS[defaultIndex]) {
+            const select = row.querySelector('.item-select');
+            select.selectedIndex = defaultIndex + 1;
+            onProductSelect(select);
+        }
     }
 
     function onProductSelect(select) {
@@ -212,10 +215,13 @@
 
         if (select.value === 'CUSTOM') {
             customInput.style.display = 'block';
+            customInput.focus();
             priceInput.value = 0;
         } else {
             customInput.style.display = 'none';
-            priceInput.value = selectedOpt.dataset.price || 0;
+            if (selectedOpt.dataset.price) {
+                priceInput.value = selectedOpt.dataset.price;
+            }
         }
         updateInvoice();
     }
@@ -227,13 +233,24 @@
         }
     }
 
-    function getItemName(row) {
-        const select = row.querySelector('.item-select');
-        const customInput = row.querySelector('.custom-name');
-        if (select.value === 'CUSTOM') {
-            return customInput.value || 'Custom Vape Product';
-        }
-        return select.value || 'Vape Product';
+    function getRowItems() {
+        const rows = document.querySelectorAll('.item-row');
+        const items = [];
+        rows.forEach(row => {
+            const select = row.querySelector('.item-select');
+            const customInput = row.querySelector('.custom-name');
+            const price = parseFloat(row.querySelector('.item-price').value) || 0;
+            const qty = parseInt(row.querySelector('.item-qty').value) || 1;
+            
+            let name = 'Vape Product';
+            if (select.value === 'CUSTOM') {
+                name = customInput.value.trim() || 'Custom Product';
+            } else if (select.value) {
+                name = select.value;
+            }
+            items.push({ name, price, qty, total: price * qty });
+        });
+        return items;
     }
 
     function updateInvoice() {
@@ -249,22 +266,17 @@
             document.getElementById('prev-email-row').style.display = 'none';
         }
 
-        const rows = document.querySelectorAll('.item-row');
+        const items = getRowItems();
         let tbody = '';
         let subtotal = 0;
 
-        rows.forEach(row => {
-            const name = getItemName(row);
-            const price = parseFloat(row.querySelector('.item-price').value) || 0;
-            const qty = parseInt(row.querySelector('.item-qty').value) || 1;
-            const total = price * qty;
-            subtotal += total;
-
+        items.forEach(item => {
+            subtotal += item.total;
             tbody += `<tr>
-                <td>${name}</td>
-                <td>${price}</td>
-                <td>${qty}</td>
-                <td style="text-align:right;">${total} BDT</td>
+                <td>${item.name}</td>
+                <td>${item.price}</td>
+                <td>${item.qty}</td>
+                <td style="text-align:right;">${item.total} BDT</td>
             </tr>`;
         });
 
@@ -294,13 +306,10 @@
         const grand = document.getElementById('prev-grand').innerText;
         const due = document.getElementById('prev-due').innerText;
 
+        const items = getRowItems();
         let itemLines = '';
-        const rows = document.querySelectorAll('.item-row');
-        rows.forEach(row => {
-            const itemName = getItemName(row);
-            const price = parseFloat(row.querySelector('.item-price').value) || 0;
-            const qty = parseInt(row.querySelector('.item-qty').value) || 1;
-            itemLines += `▪ ${itemName} (${qty}x) - ${price * qty} BDT\n`;
+        items.forEach(item => {
+            itemLines += `▪ ${item.name} (${item.qty}x) - ${item.total} BDT\n`;
         });
 
         const msg = `*CATALYST.BD - ORDER CONFIRMED* ✅\n` +
@@ -330,8 +339,8 @@
         });
     }
 
-    // Initialize first item row on page load
-    addItem();
+    // Initialize with first product selected
+    addItem(0);
 </script>
 
 </body>
