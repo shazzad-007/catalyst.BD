@@ -70,6 +70,7 @@
             <label>Delivery Zone & Charge *</label>
             <select id="deliveryCharge" onchange="updateInvoice()">
                 <option value="70">Inside Dhaka (70 BDT)</option>
+                <option value="110">Express Delivery Inside Dhaka (110 BDT)</option>
                 <option value="100" selected>Sub-Dhaka / Keraniganj / Savar (100 BDT)</option>
                 <option value="130">Outside Dhaka (130 BDT)</option>
                 <option value="0">Free Delivery / Pickup (0 BDT)</option>
@@ -86,9 +87,12 @@
         <h2>Live Invoice Preview</h2>
         <div id="invoice-box">
             <div class="inv-header">
-                <div>
-                    <div class="brand-name">CATALYST.BD</div>
-                    <div style="font-size: 0.75rem; color: #4b5563;">Vape & Lifestyle Store | WhatsApp: 01670-787453</div>
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <img src="bkash-logo.png" alt="Catalyst.BD Logo" style="height: 40px; width: auto; object-fit: contain;">
+                    <div>
+                        <div class="brand-name">CATALYST.BD</div>
+                        <div style="font-size: 0.75rem; color: #4b5563;">Vape & Lifestyle Store | WhatsApp: 01670-787453</div>
+                    </div>
                 </div>
                 <div class="inv-meta">
                     <div><strong>INVOICE</strong></div>
